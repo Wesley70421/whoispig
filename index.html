@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>谁是小猪</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: linear-gradient(135deg, #fff5f5, #ffe4e1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 20px;
+      position: relative;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
+      color: #e74c3c;
+      margin-bottom: 40px;
+      text-align: center;
+      text-shadow: 2px 2px 0 #fff;
+      z-index: 10;
+    }
+
+    .btn-container {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      height: 320px;
+    }
+
+    button {
+      position: absolute;
+      width: 110px;
+      height: 50px;
+      border: none;
+      border-radius: 25px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: transform 0.1s;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    #btn-dad {
+      background: #3498db;
+      left: 20px;
+      top: 20px;
+    }
+
+    #btn-mom {
+      background: #e91e63;
+      right: 20px;
+      top: 20px;
+    }
+
+    #btn-brother {
+      background: #9b59b6;
+      left: 20px;
+      bottom: 20px;
+    }
+
+    #btn-feifei {
+      background: #2ecc71;
+      right: 20px;
+      bottom: 20px;
+    }
+
+    /* 跑动时的动画类 */
+    .running {
+      transition: left 0.35s ease-out, top 0.35s ease-out;
+    }
+
+    /* 答对了的弹窗 */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 30px 40px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      animation: pop 0.3s ease;
+    }
+
+    .modal-content h2 {
+      color: #2ecc71;
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-content p {
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .modal-content button {
+      position: static;
+      width: auto;
+      padding: 10px 30px;
+      background: #2ecc71;
+      font-size: 1rem;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <h1>谁是小猪</h1>
+
+  <div class="btn-container" id="container">
+    <button id="btn-dad">爸爸</button>
+    <button id="btn-mom">妈妈</button>
+    <button id="btn-brother">哥哥</button>
+    <button id="btn-feifei">菲菲</button>
+  </div>
+
+  <!-- 答对了弹窗 -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <h2>答对了！🎉</h2>
+      <p>菲菲就是小猪～</p >
+      <button id="close-btn">再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+    const container = document.getElementById('container');
+    const buttons = {
+      dad: document.getElementById('btn-dad'),
+      mom: document.getElementById('btn-mom'),
+      brother: document.getElementById('btn-brother'),
+      feifei: document.getElementById('btn-feifei')
+    };
+    const modal = document.getElementById('modal');
+    const closeBtn = document.getElementById('close-btn');
+
+    // 获取容器尺寸
+    function getBounds() {
+      const rect = container.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        btnW: 110,
+        btnH: 50
+      };
+    }
+
+    // 随机位置（保证按钮不超出容器）
+    function randomPosition() {
+      const { width, height, btnW, btnH } = getBounds();
+      const maxX = width - btnW - 10;
+      const maxY = height - btnH - 10;
+      return {
+        x: Math.max(10, Math.random() * maxX),
+        y: Math.max(10, Math.random() * maxY)
+      };
+    }
+
+    // 让某个按钮乱跑
+    function runAway(btn) {
+      btn.classList.add('running');
+      const pos = randomPosition();
+      btn.style.left = pos.x + 'px';
+      btn.style.top = pos.y + 'px';
+      // 清除 right/bottom，避免冲突
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+    }
+
+    // 点击错误按钮 → 乱跑
+    function handleWrongClick(e) {
+      e.preventDefault();
+      const btn = e.currentTarget;
+      // 连续跑几次更有趣
+      runAway(btn);
+      setTimeout(() => runAway(btn), 200);
+      setTimeout(() => runAway(btn), 450);
+    }
+
+    // 点击菲菲 → 答对了
+    function handleCorrect() {
+      modal.classList.add('show');
+    }
+
+    // 绑定事件（同时支持点击和触摸）
+    buttons.dad.addEventListener('click', handleWrongClick);
+    buttons.mom.addEventListener('click', handleWrongClick);
+    buttons.brother.addEventListener('click', handleWrongClick);
+    buttons.feifei.addEventListener('click', handleCorrect);
+
+    // 关闭弹窗并重置位置
+    closeBtn.addEventListener('click', () => {
+      modal.classList.remove('show');
+      // 重置三个会跑的按钮位置
+      buttons.dad.style.cssText = 'left:20px;top:20px;right:auto;bottom:auto;';
+      buttons.mom.style.cssText = 'right:20px;top:20px;left:auto;bottom:auto;';
+      buttons.brother.style.cssText = 'left:20px;bottom:20px;right:auto;top:auto;';
+      // 菲菲保持原位
+      buttons.feifei.style.cssText = 'right:20px;bottom:20px;left:auto;top:auto;';
+    });
+
+    // 防止双击缩放等
+    document.addEventListener('touchstart', function(e) {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+  </script>
+</body>
+</html>
